@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protein synthesis explorer</title>
+<meta name="claude:search" content="An interactive, animated explainer of protein synthesis: transcription of DNA into mRNA in the nucleus, then translation at a ribosome. Step through or play the animation, watch tRNAs pair anticodons with codons, see peptide bonds form, and optionally pick the right tRNA yourself. Colour-coded A, T, U, C, G base tiles, a codon table and the finished amino acid chain, like an animated biology textbook figure.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, clear, a little playful
+   IDEA a stained microscope slide / textbook plate: pink cytoplasm, lilac nucleus
+   PICTURE one large animated stage: DNA unzipping under polymerase, then a ribosome reading mRNA
+   COLOUR pink-stained ground, deep plum ink, hematoxylin violet accent; base colours A red, T gold, U violet, C blue, G green
+   TYPE Lexend for everything, JetBrains Mono for sequences in the table
+   LAYOUT title and controls on top, stage full width, narration + tRNA tray under it, then protein and codon table */
+:root{color-scheme:light dark;
+--bg:light-dark(#fdf1f5,#17111c);--ink:light-dark(#2b1530,#f4e9f1);--mute:light-dark(#7a5d78,#b9a2b6);
+--panel:light-dark(#ffffff,#221a2a);--line:light-dark(#ecd2dd,#3b2d44);--acc:light-dark(#6b2fa0,#c9a2ff);--accink:light-dark(#fff,#1b1022);
+--nuc:light-dark(#f1e3f8,#241b31);--rib:light-dark(#d4c0ec,#4a3a68);--ribs:light-dark(#9a7cc4,#8a74b8);
+--trna:light-dark(#ffdccb,#6a4251);--trs:light-dark(#b0583d,#f0b9a4);--rf:light-dark(#bfd7ea,#2f4f68);--rfs:light-dark(#3f6d93,#9cc4e4);
+--bA:#e4572e;--bT:#eaa900;--bU:#8e5bd1;--bC:#2f7fd8;--bG:#2a9d63;
+--np:#f2b350;--po:#62c6b8;--ac:#e2566f;--ba:#6a8ce6;--st:light-dark(#6b2fa0,#b58cf5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 48px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 10px;letter-spacing:-.01em}
+.lede{margin:0 0 18px;color:var(--mute);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover,select:hover{border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+.tabs{display:flex;gap:6px;margin-right:auto;flex-wrap:wrap}
+.tab{border-radius:999px}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.tg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;user-select:none}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+.spd{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+input[type=range]{accent-color:var(--acc);width:110px}
+.stage{position:relative;overflow-x:auto;overflow-y:hidden;border-radius:20px;background:var(--panel);border:1.5px solid var(--line);height:clamp(380px,54vw,500px)}
+.stage svg{display:block;height:100%}
+svg text{font-family:Lexend,system-ui,sans-serif}
+svg .lbl{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round;fill:var(--ink);font-size:13px}
+svg .big{font-size:15px;font-weight:600}
+.under{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:18px 20px}
+.count{font-size:14px;color:var(--mute);margin:0 0 4px}
+#nt{font-size:21px;font-weight:600;margin:0 0 6px;line-height:1.2}
+#nx{margin:0}
+.prog{display:flex;gap:3px;margin-top:14px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+.prog i.d{background:var(--acc)}
+.prog i.t{background:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px 12px;font-size:14px}
+.key div{display:flex;align-items:center;gap:8px}
+.chip{display:inline-grid;place-items:center;width:28px;height:30px;border-radius:7px;font-weight:700;color:#fff;font-size:15px;flex:none}
+.chip.T{color:#2a1a00}
+.rule{margin:12px 0 0;font-size:14px;color:var(--mute)}
+#tray{display:none;margin-top:16px}
+#tray.on{display:block}
+.trq{font-weight:600;margin:0 0 10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;height:auto;border-radius:16px;background:var(--trna);border-color:var(--trs)}
+.opt .ac{display:flex;gap:3px}
+.opt small{font-size:13px;color:var(--ink)}
+.opt.no{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#fb{margin:10px 0 0;min-height:1.5em;font-size:15px}
+.prot{display:flex;flex-wrap:wrap;align-items:center;gap:0;row-gap:10px;margin:6px 0 4px}
+.aa{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#1d1020;flex:none;border:2px solid rgba(0,0,0,.18)}
+.aa.wh{color:#fff}
+.aa.e{background:transparent;border:2px dashed var(--line);color:var(--mute)}
+.bond{width:22px;height:4px;background:var(--ink);flex:none}
+.bond.e{background:var(--line)}
+.pnote{color:var(--mute);font-size:14px;margin:6px 0 0}
+.tw{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:500;color:var(--mute);text-align:left;font-size:14px;padding:8px 10px;border-bottom:1.5px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.seq{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.08em}
+tr.cur td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.sec{margin-top:16px}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:820px){.under{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.aa{width:48px;height:48px;font-size:14px}.bond{width:12px}table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);font-family:Lexend,sans-serif;font-weight:400;letter-spacing:0;color:var(--mute)}input[type=range]{width:80px}}
+@media(prefers-reduced-motion:reduce){.opt.no{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Protein synthesis, step by step</h1>
+  <p class="lede">Follow one short gene from DNA to protein: first it is copied into mRNA in the nucleus, then a ribosome reads the mRNA three letters at a time and links amino acids into a chain.</p>
+
+  <div class="bar">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab1">Transcription</button>
+      <button class="tab" id="tab2">Translation</button>
+    </div>
+    <select id="gene" aria-label="Choose a gene">
+      <option value="a">Gene A</option>
+      <option value="b">Gene B</option>
+      <option value="c">Gene C</option>
+      <option value="r">Random gene</option>
+    </select>
+    <label class="tg"><input type="checkbox" id="gs"> I'll pick the tRNA</label>
+  </div>
+  <div class="bar">
+    <button id="back">Back</button>
+    <button id="play" class="pri">Play</button>
+    <button id="next">Next step</button>
+    <button id="reset">Restart</button>
+    <span class="spd">Speed <input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1" aria-label="Animation speed"></span>
+  </div>
+
+  <div class="stage" id="stage"><svg id="s" role="img" aria-label="Animated diagram of protein synthesis"></svg></div>
+
+  <div class="under">
+    <div class="card">
+      <p class="count" id="cnt"></p>
+      <p id="nt"></p>
+      <p id="nx"></p>
+      <div id="tray">
+        <p class="trq" id="trq"></p>
+        <div class="opts" id="opts"></div>
+        <p id="fb" aria-live="polite"></p>
+      </div>
+      <div class="prog" id="prog"></div>
+    </div>
+    <div class="card">
+      <h2>Base key</h2>
+      <div class="key">
+        <div><span class="chip" style="background:var(--bA)">A</span>Adenine</div>
+        <div><span class="chip T" style="background:var(--bT)">T</span>Thymine (DNA)</div>
+        <div><span class="chip" style="background:var(--bU)">U</span>Uracil (RNA)</div>
+        <div><span class="chip" style="background:var(--bC)">C</span>Cytosine</div>
+        <div><span class="chip" style="background:var(--bG)">G</span>Guanine</div>
+      </div>
+      <p class="rule">DNA pairs A–T and C–G. RNA pairs A–U and C–G, so mRNA never contains T, and tRNA anticodons pair with mRNA codons the same way.</p>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <h2>Protein chain</h2>
+    <div class="prot" id="prot"></div>
+    <p class="pnote" id="pnote"></p>
+  </div>
+
+  <div class="card sec">
+    <h2>Codon by codon</h2>
+    <p class="small" style="margin:0">Each mRNA codon is read by one matching tRNA. The start codon AUG codes for methionine; the stop codon has no tRNA.</p>
+    <div class="tw">
+      <table class="stack">
+        <thead><tr><th>Codon</th><th>Coding DNA</th><th>Template DNA</th><th>mRNA codon</th><th>tRNA anticodon</th><th>Amino acid</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AA={TTT:['Phe','Phenylalanine','np'],CTG:['Leu','Leucine','np'],ATT:['Ile','Isoleucine','np'],GTG:['Val','Valine','np'],TCA:['Ser','Serine','po'],CCA:['Pro','Proline','np'],ACT:['Thr','Threonine','po'],GCT:['Ala','Alanine','np'],TAC:['Tyr','Tyrosine','po'],CAT:['His','Histidine','ba'],CAG:['Gln','Glutamine','po'],AAC:['Asn','Asparagine','po'],AAA:['Lys','Lysine','ba'],GAT:['Asp','Aspartic acid','ac'],GAA:['Glu','Glutamic acid','ac'],TGC:['Cys','Cysteine','po'],TGG:['Trp','Tryptophan','np'],CGT:['Arg','Arginine','ba'],GGC:['Gly','Glycine','np'],ATG:['Met','Methionine','st']};
+const STOPS=['TAA','TAG','TGA'];
+const PRE={a:['ATG','GGC','AAA','TTT','GAA','TGG','TAA'],b:['ATG','CAT','GCT','CCA','TAC','GAT','TGA'],c:['ATG','TCA','CGT','GTG','AAC','TGC','TAG']};
+const cD={A:'T',T:'A',C:'G',G:'C'},cR={A:'U',U:'A',C:'G',G:'C'};
+const toR=s=>s.replace(/T/g,'U');
+const tmpl=s=>[...s].map(b=>cD[b]).join('');
+const anti=s=>[...toR(s)].map(b=>cR[b]).join('');
+const FL=['G','C'],FR=['C','T'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=f=>f<.5?2*f*f:1-((-2*f+2)**2)/2;
+const aaOf=c=>AA[c];
+const aaFill=k=>`var(--${k})`;
+const aaWhite=k=>k==='ac'||k==='ba'||k==='st';
+
+let codons=PRE.a.slice(),steps=[],p=0,target=0,playing=false,guess=false,solved={},waitT=-1,dwell=0,last=0;
+let TX0=0,TL0=0;
+
+function build(){
+  steps=[{sc:'tx',k:'dna'},{sc:'tx',k:'bind'}];
+  for(let c=0;c<7;c++)steps.push({sc:'tx',k:'copy',c});
+  steps.push({sc:'tx',k:'leave'});
+  TL0=steps.length;
+  steps.push({sc:'tl',k:'ready'},{sc:'tl',k:'init'});
+  for(let j=1;j<=5;j++)steps.push({sc:'tl',k:'enter',j},{sc:'tl',k:'bond',j},{sc:'tl',k:'shift',j});
+  steps.push({sc:'tl',k:'stop'},{sc:'tl',k:'release'});
+}
+
+const mr=i=>toR(codons[i]);
+const nm=i=>aaOf(codons[i]);
+function text(i){
+  const s=steps[i];
+  switch(s.k){
+    case 'dna':return['The gene, in DNA','Inside the nucleus the gene is stored in two paired strands: A pairs with T, C pairs with G. The marked ATG and '+codons[6]+' triplets are where the protein code starts and stops.'];
+    case 'bind':return['RNA polymerase binds','RNA polymerase attaches at the start of the gene and unzips the two strands by breaking the weak bonds between base pairs. It reads the template strand.'];
+    case 'copy':{const c=s.c,t=tmpl(codons[c]);let x='Polymerase reads template '+t+' and adds matching RNA bases: '+mr(c)+'. RNA uses U instead of T, so every A on the template gets a U.';
+      if(c===0)x+=' This is the start codon.';if(c===6)x+=' This is the stop codon.';
+      return['Transcribing codon '+(c+1)+' of 7',x];}
+    case 'leave':return['mRNA leaves the nucleus','The finished mRNA, 21 bases or 7 codons, peels away and the DNA zips back up. The mRNA exits through a nuclear pore into the cytoplasm.'];
+    case 'ready':return['mRNA meets a ribosome','The small ribosomal subunit grips the mRNA and scans toward the 3′ end until it finds the start codon AUG.'];
+    case 'init':return['Start: the Met tRNA joins','The first tRNA, anticodon '+anti(codons[0])+', pairs with AUG in the P site carrying methionine (Met). The large subunit then clamps on. Almost every protein starts with Met.'];
+    case 'enter':{const j=s.j,a=nm(j);return['Codon '+(j+1)+': '+mr(j)+' needs '+a[1],'Only the tRNA with anticodon '+anti(codons[j])+' can pair with '+mr(j)+' (A–U, C–G). It enters the A site carrying '+a[1]+' ('+a[0]+'). tRNAs with other anticodons drift in and out because they do not fit.'];}
+    case 'bond':{const j=s.j,a=nm(j);return['Peptide bond: '+nm(j-1)[0]+'–'+a[0],'The ribosome joins the chain on the P-site tRNA to '+a[0]+' with a peptide bond, releasing a water molecule. The chain is now '+(j+1)+' amino acids long and hangs from the A-site tRNA.'];}
+    case 'shift':{const j=s.j,nx=j+1===6?'the stop codon '+mr(6):mr(j+1);return['Ribosome moves one codon','The ribosome slides 3 bases along the mRNA. The empty tRNA moves to the E site to exit, the chain-carrying tRNA sits in the P site, and the A site opens on '+nx+'.'];}
+    case 'stop':return['Stop codon '+mr(6),'No tRNA has an anticodon for a stop codon. A release factor protein fills the A site instead, and the ribosome cuts the chain free from the last tRNA.'];
+    case 'release':return['Protein released','The chain of 6 amino acids ('+codons.slice(0,6).map(c=>aaOf(c)[0]).join('–')+') floats free and the ribosome comes apart. Real proteins are usually hundreds of amino acids long and fold into a 3D shape after release.'];
+  }
+}
+
+/* ---------- drawing ---------- */
+const svg=$('s'),stage=$('stage');
+function tile(x,y,w,h,b,a=1){
+  if(a<=0.01)return'';
+  const fs=clamp(w*.5,13,18);
+  return`<g opacity="${a.toFixed(3)}"><rect x="${(x-w/2+1.5).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${(w-3).toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="var(--b${b})"/><text x="${x.toFixed(1)}" y="${(y+fs*.36).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${b==='T'?'#2a1a00':'#fff'}">${b}</text></g>`;
+}
+function label(x,y,t,anchor='start',cls='lbl'){return`<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${t}</text>`;}
+
+function drawTX(s,f,W,H){
+  const e=ease(f),n=25,padL=112,padR=24;
+  const tw=clamp((W-padL-padR)/n,24,40),th=Math.min(tw*1.12,36);
+  const SW=Math.max(W,padL+padR+n*tw);
+  svg.setAttribute('width',SW);svg.setAttribute('viewBox',`0 0 ${SW} ${H}`);
+  const yC=H*.27,yT=H*.45,yMp=yT+H*.15,yPeel=yT+H*.33,lift=H*.1;
+  let O=0,pol=-4,T=0,down=0,polA=1;
+  if(s.k==='bind'){O=f;pol=lerp(-4,0,e);}
+  if(s.k==='copy'){O=1;pol=3*s.c+3*e;T=pol;}
+  if(s.k==='leave'){O=1-f;pol=21+5*e;T=21;down=e*H*.06;polA=1-f;}
+  if(s.k==='dna'){polA=0;}
+  const coding=FL.concat([...codons.join('')],FR);
+  const X=i=>padL+(i+.5)*tw;
+  const op=g=>(g<0||g>20)?0:clamp(Math.min(g-(pol-6),pol+1-g),0,1)*O;
+  let o=`<rect x="8" y="8" width="${SW-16}" height="${H-16}" rx="16" fill="var(--nuc)"/>`;
+  o+=label(22,34,'Nucleus','start','lbl big');
+  // codon bands
+  for(let c=0;c<7;c++){const x=X(2+3*c)-tw/2;o+=`<rect x="${x}" y="${yC-lift-th}" width="${3*tw}" height="${yPeel+th-(yC-lift-th)+down}" rx="8" fill="var(--acc)" opacity="${c%2?.0:.06}"/>`;}
+  // markers
+  const my=yC-lift-th/2-10;
+  [[0,'start'],[6,'stop']].forEach(([c,t])=>{const x1=X(2+3*c)-tw/2+3,x2=x1+3*tw-6;o+=`<path d="M${x1} ${my+6}V${my}H${x2}V${my+6}" fill="none" stroke="var(--acc)" stroke-width="2"/>`+label((x1+x2)/2,my-6,t+' '+(c===0?'ATG':codons[6]),'middle');});
+  // strand names
+  const nmL=(y,a,b)=>`<text x="20" y="${y-3}" font-size="14" font-weight="600" fill="var(--ink)">${a}</text><text x="20" y="${y+14}" font-size="13" fill="var(--mute)">${b}</text>`;
+  o+=nmL(yC,'Coding DNA','5′ → 3′')+nmL(yT,'Template DNA','3′ → 5′');
+  if(T>0)o+=nmL(yPeel+down,'mRNA','5′ → 3′');
+  // rungs + tiles
+  let rungs='',tiles='';
+  for(let i=0;i<n;i++){
+    const g=i-2,x=X(i),ov=op(g),yc=yC-lift*ov;
+    rungs+=`<line x1="${x}" y1="${yc+th/2}" x2="${x}" y2="${yT-th/2}" stroke="var(--mute)" stroke-width="2" opacity="${(.55*(1-ov)).toFixed(2)}"/>`;
+    tiles+=tile(x,yc,tw,th,coding[i])+tile(x,yT,tw,th,cD[coding[i]]);
+    if(g>=0&&g<=20&&g<T){
+      const a=clamp(T-g,0,1),ym=lerp(yPeel,yMp,ov)+down;
+      rungs+=`<line x1="${x}" y1="${yT+th/2}" x2="${x}" y2="${ym-th/2}" stroke="var(--mute)" stroke-width="2" opacity="${(.55*ov*a).toFixed(2)}"/>`;
+      tiles+=tile(x,ym,tw,th,coding[i]==='T'?'U':coding[i],a);
+    }
+  }
+  o+=rungs+tiles;
+  // polymerase
+  if(polA>0.01){
+    const cx=X(2+pol-2),cy=(yT+yMp)/2,rx=3.9*tw,ry=(yMp-yT)/2+th*.95;
+    o+=`<g opacity="${polA.toFixed(2)}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--acc)" fill-opacity=".16" stroke="var(--acc)" stroke-width="2.5"/>`+label(cx,cy+5,'RNA polymerase','middle','lbl big')+`</g>`;
+  }
+  if(s.k==='leave'&&f>.5)o+=label(SW-24,H-26,'to the cytoplasm →','end','lbl big');
+  svg.innerHTML=o;
+}
+
+function trna(cx,yA,bw,th,tH,ac,a,aaIdx,r){
+  if(a<=0.01)return'';
+  const yb=yA-th/2-3,yt=yb-tH,sw=bw*.95,armY=yt+(yb-yt)*.42,armH=Math.max(bw*.75,22),armW=Math.min(3*bw-6,bw*2.6);
+  const shp=st=>`<rect x="${cx-1.5*bw}" y="${yA-th/2-7}" width="${3*bw}" height="${th+12}" rx="10" ${st}/><rect x="${cx-sw/2}" y="${yt}" width="${sw}" height="${yb-yt+4}" rx="8" ${st}/><rect x="${cx-armW/2}" y="${armY-armH/2}" width="${armW}" height="${armH}" rx="${armH/2}" ${st}/>`;
+  let o=`<g opacity="${a.toFixed(3)}">`+shp('fill="none" stroke="var(--trs)" stroke-width="5"')+shp('fill="var(--trna)"');
+  for(let k=0;k<3;k++)o+=tile(cx+(k-1)*bw,yA,bw,th,ac[k]);
+  o+=`<line x1="${cx}" y1="${yt}" x2="${cx}" y2="${yt-8}" stroke="var(--trs)" stroke-width="4"/>`;
+  if(aaIdx>=0)o+=aaDot(cx,yt-8-r,r,aaIdx);
+  return o+`</g>`;
+}
+function aaDot(x,y,r,i,stroke=''){
+  const a=aaOf(codons[i]);
+  return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${aaFill(a[2])}" stroke="${stroke||'rgba(0,0,0,.25)'}" stroke-width="${stroke?3:1.5}"/><text x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="${aaWhite(a[2])?'#fff':'#1d1020'}">${a[0]}</text>`;
+}
+
+function drawTL(s,f,W,H){
+  svg.setAttribute('width',W);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const e=ease(f);
+  const cw=clamp(W/6.2,84,132),bw=cw/3,th=Math.min(bw*1.05,36);
+  const x0=clamp(W/2+cw*.3,1.75*cw+10,W-1.75*cw-10);
+  const yM=H*.72,yA=yM-th-4,tH=H*.3,r=clamp(cw*.2,18,23),d=2*r+10;
+  const tipY=yA-th/2-3-tH-8-r;
+  let pIdx=0,slide=0,largeA=1,largeDy=0,smallDy=0,smallA=1;
+  const T=[];let chainN=0,chainAt=-1,chainFrom=null,chainDy=0,bondHi=-1,rf=null;
+  const k=s.k,j=s.j;
+  if(k==='ready'){slide=(1-e)*W;largeA=0;smallA=1;}
+  if(k==='init'){largeA=e;largeDy=-(1-e)*H*.25;T.push([0,0,-(1-e)*H*.55,e,0]);}
+  if(k==='enter'){pIdx=j-1;T.push([j,0,-(1-e)*H*.55,e,j]);if(j>=2)T.push([j-2,-e*cw*.5,-e*H*.4,1-e,-1]);chainN=j;chainAt=j-1;}
+  if(k==='bond'){pIdx=j-1;T.push([j-1,0,0,1,-1],[j,0,0,1,-2]);chainN=j+1;chainAt=j;chainFrom=j-1;bondHi=j;}
+  if(k==='shift'){pIdx=j-1+e;T.push([j-1,0,0,1,-1]);chainN=j+1;chainAt=j;}
+  if(k==='stop'){pIdx=5;T.push([4,-e*cw*.5,-e*H*.4,1-e,-1]);chainN=6;chainAt=5;rf={dy:-(1-e)*H*.55,a:e};}
+  if(k==='release'){pIdx=5;chainN=6;chainAt=5;chainDy=-e*H*.12;largeDy=-e*H*.2;largeA=1-e;smallDy=e*H*.12;smallA=1-e*.8;rf={dy:-e*H*.4,a:1-e};T.push([5,cw*.4*e,-e*H*.35,1-e,-1]);}
+  const CX=i=>x0+(i-pIdx)*cw+slide;
+  if(chainAt>=0&&k!=='release'&&k!=='bond')T.push([chainAt,0,0,1,-2]);
+  // cytoplasm label
+  let o=W>=520||chainN<4?label(18,30,'Cytoplasm','start','lbl big'):'';
+  // small subunit
+  const sTop=yM-th*.2+smallDy,sH=th*.7+H*.1;
+  o+=`<rect x="${x0-1.7*cw}" y="${sTop}" width="${3.4*cw}" height="${sH}" rx="${Math.min(30,sH/2)}" fill="var(--rib)" stroke="var(--ribs)" stroke-width="2" opacity="${smallA}"/>`;
+  // large subunit (behind tRNAs)
+  const lBot=yA-th/2-10+largeDy,lTop=yA-th/2-3-tH*.82+largeDy;
+  if(largeA>0.01){o+=`<g opacity="${largeA.toFixed(2)}"><rect x="${x0-1.7*cw}" y="${lTop}" width="${3.4*cw}" height="${lBot-lTop}" rx="34" fill="var(--rib)" stroke="var(--ribs)" stroke-width="2"/>`;
+    [-.5,.5].forEach(q=>o+=`<line x1="${x0+q*cw}" y1="${lTop+16}" x2="${x0+q*cw}" y2="${lBot-8}" stroke="var(--ribs)" stroke-dasharray="4 5" stroke-width="1.5"/>`);
+    o+=`</g>`;}
+  // mRNA
+  const m=toR(codons.join(''));
+  for(let i=0;i<21;i++){const x=CX(Math.floor(i/3))+(i%3-1)*bw;if(x>-bw&&x<W+bw)o+=tile(x,yM,bw,th,m[i]);}
+  o+=label(CX(0)-1.5*bw-6,yM+5,'5′','end')+label(CX(6)+1.5*bw+6,yM+5,'3′','start');
+  if(W>520||k==='ready')o+=label(Math.max(CX(0)-1.5*bw,12),yM+th/2+22+(k==='ready'?0:H*.1),'mRNA','start');
+  // tRNAs
+  const anchor=c=>[CX(c),tipY];
+  for(const [c,dx,dy,a,aa] of T){
+    o+=trna(CX(c)+dx,yA+dy,bw,th,tH,anti(codons[c]),a,aa>=0?aa:-1,r);
+  }
+  // release factor
+  if(rf&&rf.a>0.01){const cx=CX(6),yb=yA+th/2+rf.dy,yt=yb-th-tH;
+    o+=`<g opacity="${rf.a.toFixed(2)}"><rect x="${cx-bw*1.3}" y="${yt}" width="${bw*2.6}" height="${yb-yt}" rx="${bw*.9}" fill="var(--rf)" stroke="var(--rfs)" stroke-width="3"/><text x="${cx}" y="${(yt+yb)/2+6}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">RF</text>`+label(cx,yt-10,'release factor','middle')+`</g>`;}
+  // chain
+  if(chainN>0){
+    const lay=(ax,ay,n)=>{const pts=[],st=Math.max(1,n-1);let dx=Math.min(d*.82,(ax-r-8)/st),dy=Math.min(d*.42,(ay-r-6)/st);const h=Math.hypot(dx,dy);if(h<2*r+4){const sc=(2*r+4)/h;dx*=sc;dy*=sc;}for(let mm=0;mm<n;mm++)pts[n-1-mm]=[ax-mm*dx,ay-mm*dy];return pts;};
+    const [ax,ay]=anchor(chainAt);
+    let pts=lay(ax,ay,chainN);
+    if(k==='release'){const g=Math.min(d,(W-2*r-24)/5),rx0=W/2-2.5*g,ry=Math.max(r+30,H*.2);for(let i=0;i<chainN;i++)pts[i]=[lerp(pts[i][0],rx0+i*g,e),lerp(pts[i][1],ry,e)];}
+    if(k==='bond'){const [px,py]=anchor(chainFrom),old=lay(px,py,chainN-1);for(let i=0;i<chainN-1;i++)pts[i]=[lerp(old[i][0],pts[i][0],e),lerp(old[i][1],pts[i][1],e)];}
+    let lines='',dots='';
+    for(let i=1;i<chainN;i++){const hi=i===bondHi,al=hi?e:1;lines+=`<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}" stroke="${hi?'var(--acc)':'var(--ink)'}" stroke-width="${hi?6:3.5}" stroke-linecap="round" opacity="${al.toFixed(2)}"/>`;}
+    if(k!=='release')lines+=`<line x1="${ax}" y1="${ay+r}" x2="${ax}" y2="${ay+r+8}" stroke="var(--trs)" stroke-width="4"/>`;
+    for(let i=0;i<chainN;i++)dots+=aaDot(pts[i][0],pts[i][1],r,i);
+    o+=lines+dots;
+    if(bondHi>0&&e>.5){const a=pts[bondHi-1],b=pts[bondHi];const rt=b[0]+r+10+110<W;o+=`<g opacity="${((e-.5)*2).toFixed(2)}">`+(rt?label(b[0]+r+10,b[1]+5,'peptide bond','start','lbl big'):label((a[0]+b[0])/2,Math.max(a[1],b[1])+r+22,'peptide bond','middle','lbl big'))+`</g>`;}
+    if(k==='release'&&e>.6)o+=label(W/2,pts[0][1]+r+26,'finished chain of 6 amino acids','middle','lbl big');
+  }
+  // site labels
+  if(largeA>0.3&&k!=='release'){const ly=sTop+sH+20;[['E',-1],['P',0],['A',1]].forEach(([t,q])=>o+=label(x0+q*cw,ly,t+' site','middle','lbl big'));
+    if(W>560)o+=label(x0+1.7*cw+12,lTop+22,'ribosome','start');}
+  svg.innerHTML=o;
+}
+
+function draw(){
+  const W=stage.clientWidth,H=stage.clientHeight;
+  if(!W||!H)return;
+  let i=Math.min(steps.length-1,Math.ceil(p-1e-9)),f=i===0?1:clamp(p-(i-1),0,1);
+  const s=steps[i];
+  if(s.sc==='tx')drawTX(s,f,W,H);else drawTL(s,f,W,H);
+}
+const ro=new ResizeObserver(draw);ro.observe(stage);
+
+/* ---------- UI ---------- */
+const N=()=>steps.length;
+const needs=i=>steps[i]&&(steps[i].k==='enter'||steps[i].k==='init');
+function builtAt(idx){let n=0;for(let i=0;i<=idx;i++){const s=steps[i];if(s.k==='init')n=1;if(s.k==='bond')n=s.j+1;}return n;}
+function rowAt(idx){const s=steps[idx];if(s.k==='copy')return s.c;if(s.k==='init')return 0;if(s.k==='enter'||s.k==='bond')return s.j;if(s.k==='stop')return 6;return -1;}
+
+function ui(){
+  const show=waitT>=0?waitT:target;
+  const [t,x]=waitT>=0?['Which tRNA fits codon '+mr(steps[waitT].k==='init'?0:steps[waitT].j)+'?','Pick the tRNA whose anticodon pairs with the codon in the A site'+(steps[waitT].k==='init'?' (here, the P site for the first one)':'')+'. Remember A–U and C–G.']:text(target);
+  $('nt').textContent=t;$('nx').textContent=x;
+  $('cnt').textContent=(steps[show].sc==='tx'?'Transcription':'Translation')+', step '+(target+1)+' of '+N();
+  $('back').disabled=target===0&&waitT<0;$('next').disabled=target>=N()-1;
+  $('play').textContent=playing?'Pause':(target>=N()-1?'Replay':'Play');
+  $('tab1').classList.toggle('on',steps[target].sc==='tx');$('tab2').classList.toggle('on',steps[target].sc==='tl');
+  $('prog').innerHTML=steps.map((s,i)=>`<i data-i="${i}" class="${i<target?'d':i===target?'t':''}" title="Step ${i+1}"></i>`).join('');
+  const cur=rowAt(show);
+  $('tb').innerHTML=codons.map((c,i)=>{const a=aaOf(c);return`<tr class="${i===cur?'cur':''}"><td data-l="Codon">${i+1}${i===0?' (start)':i===6?' (stop)':''}</td><td class="seq" data-l="Coding DNA">${c}</td><td class="seq" data-l="Template DNA">${tmpl(c)}</td><td class="seq" data-l="mRNA codon">${toR(c)}</td><td class="seq" data-l="tRNA anticodon">${a?anti(c):'none'}</td><td data-l="Amino acid">${a?a[1]+' ('+a[0]+')':'Stop, release factor'}</td></tr>`;}).join('');
+  const b=builtAt(target),done=steps[target].k==='release';
+  let ph='';for(let i=0;i<6;i++){const a=aaOf(codons[i]);if(i)ph+=`<span class="bond${i<b?'':' e'}"></span>`;ph+=i<b?`<span class="aa${aaWhite(a[2])?' wh':''}" style="background:${aaFill(a[2])}" title="${a[1]}">${a[0]}</span>`:`<span class="aa e">?</span>`;}
+  $('prot').innerHTML=ph;
+  $('pnote').textContent=done?'Finished: '+codons.slice(0,6).map(c=>aaOf(c)[1]).join(', ')+'. Amino acids are joined by peptide bonds; colours show side-chain type: amber nonpolar, teal polar, red acidic, blue basic, violet start (Met).':b?b+' of 6 amino acids linked so far. Each line is a peptide bond.':'The chain appears here once translation starts.';
+  tray();
+}
+
+function tray(){
+  const tr=$('tray');
+  if(waitT<0){tr.classList.remove('on');return;}
+  tr.classList.add('on');
+  const ci=steps[waitT].k==='init'?0:steps[waitT].j;
+  if(tr.dataset.for==String(waitT))return;
+  tr.dataset.for=waitT;$('fb').textContent='';
+  $('trq').textContent='Codon in the ribosome: '+mr(ci);
+  const pool=Object.keys(AA).filter(c=>c!==codons[ci]&&anti(c)!==anti(codons[ci]));
+  let seed=ci*7919+codons.join('').length*31+codons[ci].charCodeAt(1);
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const pick=[codons[ci]];
+  while(pick.length<4){const c=pool[Math.floor(rnd()*pool.length)];if(!pick.includes(c))pick.push(c);}
+  for(let i=3;i>0;i--){const q=Math.floor(rnd()*(i+1));[pick[i],pick[q]]=[pick[q],pick[i]];}
+  $('opts').innerHTML=pick.map(c=>{const a=aaOf(c),ac=anti(c);return`<button class="opt" data-c="${c}"><span class="ac">${[...ac].map(b=>`<span class="chip${b==='T'?' T':''}" style="background:var(--b${b})">${b}</span>`).join('')}</span><span class="aa${aaWhite(a[2])?' wh':''}" style="background:${aaFill(a[2])};width:44px;height:44px;font-size:13px">${a[0]}</span><small>anticodon ${ac}</small></button>`;}).join('');
+}
+$('opts').addEventListener('click',ev=>{
+  const b=ev.target.closest('.opt');if(!b||waitT<0)return;
+  const ci=steps[waitT].k==='init'?0:steps[waitT].j,c=b.dataset.c;
+  if(c===codons[ci]){solved[waitT]=true;target=waitT;waitT=-1;$('tray').dataset.for='';ui();}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');
+    $('fb').textContent='Anticodon '+anti(c)+' would pair with codon '+toR(c)+', not '+mr(ci)+'. That tRNA bounces back out.';}
+});
+
+function advance(){
+  if(waitT>=0)return;
+  if(target>=N()-1){playing=false;ui();return;}
+  const nx=target+1;
+  if(guess&&needs(nx)&&!solved[nx]){waitT=nx;ui();return;}
+  target=nx;ui();
+}
+function jump(i){waitT=-1;target=clamp(i,0,N()-1);p=target;draw();ui();}
+
+function tick(t){
+  const dt=Math.min(.05,last?(t-last)/1000:0);last=t;
+  const spd=+$('spd').value*.9;
+  if(p<target){p=reduce?target:Math.min(target,p+dt*spd);draw();dwell=0;}
+  else if(playing&&waitT<0){dwell+=dt;if(dwell>.8/spd){dwell=0;advance();}}
+  requestAnimationFrame(tick);
+}
+
+$('next').onclick=()=>{if(p<target){p=target;draw();}advance();};
+$('back').onclick=()=>{playing=false;if(waitT>=0){waitT=-1;ui();return;}jump(target-1);};
+$('play').onclick=()=>{if(!playing&&target>=N()-1)jump(0);playing=!playing;dwell=1;ui();};
+$('reset').onclick=()=>{playing=false;solved={};jump(0);};
+$('tab1').onclick=()=>{playing=false;jump(0);};
+$('tab2').onclick=()=>{playing=false;jump(TL0);};
+$('prog').addEventListener('click',ev=>{const i=ev.target.dataset.i;if(i!==undefined){playing=false;jump(+i);}});
+$('gs').onchange=e=>{guess=e.target.checked;if(!guess&&waitT>=0){waitT=-1;}ui();};
+$('gene').onchange=e=>{
+  const v=e.target.value;
+  if(v==='r'){const pool=Object.keys(AA).filter(c=>c!=='ATG');const pk=[];while(pk.length<5){const c=pool[Math.floor(Math.random()*pool.length)];if(!pk.includes(c))pk.push(c);}codons=['ATG',...pk,STOPS[Math.floor(Math.random()*3)]];}
+  else codons=PRE[v].slice();
+  playing=false;solved={};build();jump(0);
+};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('back').click();});
+
+build();
+p=target=6;
+ui();draw();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
